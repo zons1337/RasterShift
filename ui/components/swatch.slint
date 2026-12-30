@@ -1,0 +1,37 @@
+import { Metrics, Theme } from "../theme.slint";
+import { FocusRing, Pressable, TooltipBody } from "base.slint";
+
+export component Swatch inherits Pressable {
+    in property <string> label;
+    in property <color> value;
+    in property <bool> selected;
+
+    width: Metrics.control-height;
+    height: Metrics.control-height;
+    accessible-role: radio-button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-action-default => { root.activated(); }
+
+    Rectangle {
+        border-radius: Metrics.radius;
+        border-width: root.selected ? 2px : 1px;
+        border-color: root.selected ? Theme.accent : Theme.border-strong;
+
+        Rectangle {
+            width: parent.width - 8px;
+            height: parent.height - 8px;
+            border-radius: Metrics.radius - 2px;
+            border-width: 1px;
+            border-color: Theme.border;
+            background: root.value;
+        }
+    }
+
+    FocusRing { active: root.focus-visible; }
+
+    Tooltip {
+        TooltipBody { text: root.label; }
+    }
+}

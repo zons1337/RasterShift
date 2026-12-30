@@ -1,0 +1,102 @@
+import { Icons, Metrics, Theme, Typography } from "../theme.slint";
+import { NoticeKind } from "../types.slint";
+import { Strings } from "../i18n/strings.slint";
+import { QueueState } from "../state.slint";
+import { Divider, Label } from "base.slint";
+import { Button, ButtonKind } from "button.slint";
+import { ProgressBar } from "field.slint";
+
+component StatusText inherits Label {
+    font-size: Typography.small;
+    color: Theme.text-secondary;
+    overflow: clip;
+}
+
+export component StatusBar inherits Rectangle {
+    height: Metrics.status-height;
+    background: Theme.surface;
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 6px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+        spacing: 14px;
+
+        if QueueState.processing: StatusText {
+            text: QueueState.cancelling ? Strings.cancelling : Strings.converting(QueueState.batch-done, QueueState.batch-total);
+            color: Theme.text;
+        }
+
+        if QueueState.processing: VerticalLayout {
+            alignment: center;
+            width: 180px;
+            ProgressBar {
+                progress: QueueState.progress;
+                label: Strings.progress;
+            }
+        }
+
+        if !QueueState.processing: StatusText {
+            text: QueueState.importing ? Strings.adding-files
+                : QueueState.summary.total == 0 ? Strings.no-files : Strings.files(QueueState.summary.total);
+        }
+
+        if QueueState.summary.selected > 0 && !QueueState.processing: StatusText {
+            text: Strings.selected(QueueState.summary.selected);
+        }
+
+        if QueueState.summary.completed > 0: StatusText {
+            text: Strings.converted(QueueState.summary.completed);
+        }
+
+        if QueueState.summary.failed > 0: StatusText {
+            text: Strings.failed(QueueState.summary.failed);
+            color: Theme.danger;
+        }
+
+        if QueueState.summary.completed > 0: StatusText {
+            text: QueueState.summary.smaller
+                ? Strings.saved(QueueState.summary.saved-size, QueueState.summary.saved-ratio)
+                : Strings.grown(QueueState.summary.saved-size, QueueState.summary.saved-ratio);
+            color: QueueState.summary.smaller ? Theme.accent-text : Theme.warning;
+        }
+
+        if QueueState.notice != NoticeKind.none: StatusText {
+            text: Strings.notice(QueueState.notice, QueueState.notice-count);
+            color: Theme.warning;
+            accessible-role: text;
+            accessible-label: self.text;
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        HorizontalLayout {
+            spacing: 2px;
+
+            if QueueState.summary.failed > 0 && !QueueState.processing: Button {
+                kind: ButtonKind.quiet;
+                text: Strings.retry-failed;
+                icon: Icons.retry;
+                activated => { QueueState.retry-failed(); }
+            }
+
+            if QueueState.can-open-output && !QueueState.processing: Button {
+                kind: ButtonKind.quiet;
+                text: Strings.open-output;
+                icon: Icons.open-folder;
+                activated => { QueueState.open-output(); }
+            }
+
+            if QueueState.processing: Button {
+                kind: ButtonKind.quiet;
+                text: Strings.cancel;
+                icon: Icons.close;
+                enabled: !QueueState.cancelling;
+                activated => { QueueState.cancel(); }
+            }
+        }
+    }
+
+    Divider { y: 0px; }
+}

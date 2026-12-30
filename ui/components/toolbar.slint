@@ -1,0 +1,96 @@
+import { Icons, Metrics, Theme, Typography } from "../theme.slint";
+import { ThemeMode } from "../types.slint";
+import { Strings } from "../i18n/strings.slint";
+import { Preferences, QueueState } from "../state.slint";
+import { BrandIcon, Divider, Label } from "base.slint";
+import { Button, ButtonKind, IconButton } from "button.slint";
+import { MenuSurface } from "choice.slint";
+
+export component Toolbar inherits Rectangle {
+    callback settings-requested();
+
+    height: Metrics.toolbar-height;
+    background: Theme.surface;
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 10px;
+        padding-top: 9px;
+        padding-bottom: 9px;
+        spacing: Metrics.gap-small;
+
+        VerticalLayout {
+            alignment: center;
+            BrandIcon { size: 24px; }
+        }
+
+        Label {
+            text: Preferences.app-name;
+            font-size: 14px;
+            font-weight: Typography.strong;
+        }
+
+        Rectangle { width: 10px; }
+
+        Button {
+            text: Strings.add-files;
+            icon: Icons.add-files;
+            activated => { QueueState.add-files(); }
+        }
+
+        Button {
+            text: Strings.add-folder;
+            icon: Icons.add-folder;
+            activated => { QueueState.add-folder(); }
+        }
+
+        Button {
+            text: QueueState.summary.selected > 0 ? Strings.remove-selected : Strings.clear-list;
+            icon: Icons.trash;
+            kind: ButtonKind.quiet;
+            enabled: QueueState.summary.total > 0 && !QueueState.processing;
+            activated => {
+                if QueueState.summary.selected > 0 {
+                    QueueState.remove-selected();
+                } else {
+                    QueueState.clear();
+                }
+            }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        theme-button := IconButton {
+            label: Strings.theme;
+            icon: Theme.mode == ThemeMode.system ? Icons.monitor : Theme.dark ? Icons.moon : Icons.sun;
+            accessible-expandable: true;
+            accessible-expanded: theme-menu.is-open;
+            accessible-action-expand => { theme-menu.show(); }
+            activated => { theme-menu.show(); }
+
+            theme-menu := PopupWindow {
+                x: theme-button.width - self.width;
+                y: theme-button.height + 4px;
+                width: 210px;
+                close-policy: close-on-click;
+                MenuSurface {
+                    items: [Strings.theme-system, Strings.theme-light, Strings.theme-dark];
+                    current: Theme.mode == ThemeMode.system ? 0 : Theme.mode == ThemeMode.light ? 1 : 2;
+                    selected(index) => {
+                        theme-menu.close();
+                        Theme.mode = index == 0 ? ThemeMode.system : index == 1 ? ThemeMode.light : ThemeMode.dark;
+                        Preferences.changed();
+                    }
+                }
+            }
+        }
+
+        IconButton {
+            label: Strings.settings;
+            icon: Icons.settings;
+            activated => { root.settings-requested(); }
+        }
+    }
+
+    Divider { y: parent.height - 1px; }
+}

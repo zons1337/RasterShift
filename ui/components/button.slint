@@ -1,0 +1,86 @@
+import { Metrics, Motion, Theme, Typography } from "../theme.slint";
+import { FocusRing, Icon, Label, Pressable, TooltipBody } from "base.slint";
+
+export enum ButtonKind { primary, secondary, quiet }
+
+export component Button inherits Pressable {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> has-icon: root.icon.width > 0;
+    in property <ButtonKind> kind: ButtonKind.secondary;
+    property <color> foreground: !root.enabled ? Theme.text-disabled
+        : root.kind == ButtonKind.primary ? Theme.on-accent : Theme.text;
+
+    height: Metrics.control-height;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.activated(); } }
+
+    fill := Rectangle {
+        border-radius: Metrics.radius;
+        border-width: root.kind == ButtonKind.secondary ? 1px : 0px;
+        border-color: root.enabled ? Theme.border-strong : Theme.border;
+        background: root.kind == ButtonKind.primary
+            ? (!root.enabled ? Theme.track : root.pressed ? Theme.accent-fill-pressed : root.hovered ? Theme.accent-fill-hover : Theme.accent-fill)
+            : root.pressed ? Theme.control-pressed
+            : root.hovered ? Theme.control-hover
+            : root.kind == ButtonKind.secondary && root.enabled ? Theme.control : transparent;
+        animate background { duration: Motion.quick; }
+    }
+
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 11px;
+        spacing: 7px;
+        alignment: center;
+
+        if root.has-icon: VerticalLayout {
+            alignment: center;
+            Icon {
+                source: root.icon;
+                tint: root.foreground;
+            }
+        }
+
+        Label {
+            text: root.text;
+            color: root.foreground;
+            font-weight: root.kind == ButtonKind.primary ? Typography.strong : Typography.regular;
+            accessible-role: none;
+        }
+    }
+
+    FocusRing { active: root.focus-visible; }
+}
+
+export component IconButton inherits Pressable {
+    in property <string> label;
+    in property <image> icon;
+    in property <color> tint: Theme.text-secondary;
+    in property <length> size: Metrics.control-height;
+
+    width: root.size;
+    height: root.size;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.activated(); } }
+
+    Rectangle {
+        border-radius: Metrics.radius;
+        background: root.pressed ? Theme.control-pressed : root.hovered ? Theme.control-hover : transparent;
+        animate background { duration: Motion.quick; }
+    }
+
+    Icon {
+        source: root.icon;
+        tint: !root.enabled ? Theme.text-disabled : root.hovered ? Theme.text : root.tint;
+    }
+
+    FocusRing { active: root.focus-visible; }
+
+    Tooltip {
+        TooltipBody { text: root.label; }
+    }
+}

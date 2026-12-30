@@ -1,0 +1,426 @@
+import { Icons, Metrics, Theme, Typography } from "../theme.slint";
+import { EffortChoice, FormatChoice, ResizeChoice } from "../types.slint";
+import { Strings } from "../i18n/strings.slint";
+import { Options, QueueState } from "../state.slint";
+import { Divider, Hint, Label, ScrollBar, VerticalDivider } from "base.slint";
+import { Button, ButtonKind } from "button.slint";
+import { CheckBox, SegmentedControl, Select } from "choice.slint";
+import { NumberField, Slider, TextField } from "field.slint";
+import { QualityControl, SizeLimitControl } from "quality.slint";
+import { Swatch } from "swatch.slint";
+
+component Section {
+    in property <string> title;
+
+    VerticalLayout {
+        padding-left: Metrics.gap-large;
+        padding-right: Metrics.gap-large;
+        padding-top: 11px;
+        padding-bottom: 13px;
+        spacing: 8px;
+
+        Text {
+            text: root.title;
+            color: Theme.text;
+            font-size: Typography.body;
+            font-weight: Typography.strong;
+        }
+
+        @children
+    }
+
+    Divider { y: parent.height - 1px; }
+}
+
+component Field {
+    in property <string> label;
+
+    VerticalLayout {
+        spacing: 5px;
+        Text {
+            text: root.label;
+            color: Theme.text-secondary;
+            font-size: Typography.small;
+            overflow: elide;
+            accessible-role: none;
+        }
+
+        @children
+    }
+}
+
+component EffortControl {
+    in property <EffortChoice> value;
+    callback changed-value(value: EffortChoice);
+
+    VerticalLayout {
+        spacing: 7px;
+
+        SegmentedControl {
+            label: Strings.effort;
+            items: [Strings.effort-fast, Strings.effort-balanced, Strings.effort-smallest];
+            current: root.value == EffortChoice.fast ? 0 : root.value == EffortChoice.balanced ? 1 : 2;
+            selected(index) => {
+                root.changed-value(index == 0 ? EffortChoice.fast : index == 1 ? EffortChoice.balanced : EffortChoice.smallest);
+            }
+        }
+
+        Hint { text: Strings.lossless-hint; }
+    }
+}
+
+component BackgroundControl inherits Field {
+    label: Strings.background;
+
+    HorizontalLayout {
+        spacing: Metrics.gap-small;
+
+        for preset in [
+            { label: Strings.background-white, value: #ffffff },
+            { label: Strings.background-gray, value: #808080 },
+            { label: Strings.background-black, value: #000000 },
+        ]: Swatch {
+            label: preset.label;
+            value: preset.value;
+            selected: Options.background == preset.value;
+            activated => {
+                Options.background = preset.value;
+                Options.changed();
+            }
+        }
+
+        code := TextField {
+            horizontal-stretch: 1;
+            label: Strings.background-custom;
+            text: Options.background-code;
+            committed(value) => {
+                Options.set-background-code(value);
+                self.text = Options.background-code;
+            }
+            property <string> shared: Options.background-code;
+            changed shared => { self.text = self.shared; }
+        }
+    }
+}
+
+component CompressionSection inherits Section {
+    title: Strings.compression;
+
+    if Options.format == FormatChoice.jpeg: VerticalLayout {
+        spacing: 8px;
+        QualityControl { }
+        VerticalLayout {
+            SizeLimitControl { }
+            CheckBox {
+                text: Strings.progressive;
+                checked: Options.jpeg-progressive;
+                toggled => { Options.jpeg-progressive = !Options.jpeg-progressive; Options.changed(); }
+            }
+            CheckBox {
+                text: Strings.full-chroma;
+                checked: Options.jpeg-full-chroma;
+                toggled => { Options.jpeg-full-chroma = !Options.jpeg-full-chroma; Options.changed(); }
+            }
+        }
+        BackgroundControl { }
+    }
+
+    if Options.format == FormatChoice.webp: VerticalLayout {
+        spacing: 10px;
+        SegmentedControl {
+            label: Strings.compression;
+            items: [Strings.lossy, Strings.lossless];
+            current: Options.webp-lossless ? 1 : 0;
+            selected(index) => { Options.webp-lossless = index == 1; Options.changed(); }
+        }
+        if !Options.webp-lossless: VerticalLayout {
+            spacing: 8px;
+            QualityControl { }
+            SizeLimitControl { }
+        }
+        if Options.webp-lossless: EffortControl {
+            value: Options.webp-effort;
+            changed-value(value) => { Options.webp-effort = value; Options.changed(); }
+        }
+    }
+
+    if Options.format == FormatChoice.png: EffortControl {
+        value: Options.png-effort;
+        changed-value(value) => { Options.png-effort = value; Options.changed(); }
+    }
+
+    if Options.format == FormatChoice.bmp: VerticalLayout {
+        spacing: 8px;
+        Hint { text: Strings.bmp-hint; }
+        CheckBox {
+            text: Strings.keep-transparency;
+            checked: Options.bmp-transparency;
+            toggled => { Options.bmp-transparency = !Options.bmp-transparency; Options.changed(); }
+        }
+        if !Options.bmp-transparency: BackgroundControl { }
+    }
+}
+
+component ResizeSection inherits Section {
+    title: Strings.resize;
+
+    Select {
+        label: Strings.resize;
+        items: [Strings.resize-original, Strings.resize-percentage, Strings.resize-dimensions, Strings.resize-fit];
+        current: Options.resize == ResizeChoice.original ? 0
+            : Options.resize == ResizeChoice.percentage ? 1
+            : Options.resize == ResizeChoice.dimensions ? 2 : 3;
+        selected(index) => {
+            Options.resize = index == 0 ? ResizeChoice.original
+                : index == 1 ? ResizeChoice.percentage
+                : index == 2 ? ResizeChoice.dimensions : ResizeChoice.fit;
+            Options.changed();
+        }
+    }
+
+    if Options.resize == ResizeChoice.percentage: HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Slider {
+                label: Strings.percentage;
+                maximum: Options.allow-upscaling ? 400 : 100;
+                value: Options.percentage;
+                changed-value(value) => { Options.percentage = value; Options.changed(); }
+            }
+        }
+        NumberField {
+            width: 72px;
+            label: Strings.percentage;
+            unit: "%";
+            maximum: Options.allow-upscaling ? 400 : 100;
+            value: Options.percentage;
+            changed-value(value) => { Options.percentage = value; Options.changed(); }
+        }
+    }
+
+    if Options.resize == ResizeChoice.dimensions: HorizontalLayout {
+        spacing: Metrics.gap;
+        Field {
+            label: Strings.width;
+            horizontal-stretch: 1;
+            NumberField {
+                label: Strings.width;
+                unit: "px";
+                automatic: Options.lock-ratio && Options.height-leads;
+                automatic-text: Strings.automatic;
+                value: Options.width;
+                changed-value(value) => { Options.width = value; Options.height-leads = false; Options.changed(); }
+            }
+        }
+        Field {
+            label: Strings.height;
+            horizontal-stretch: 1;
+            NumberField {
+                label: Strings.height;
+                unit: "px";
+                automatic: Options.lock-ratio && !Options.height-leads;
+                automatic-text: Strings.automatic;
+                value: Options.height;
+                changed-value(value) => { Options.height = value; Options.height-leads = true; Options.changed(); }
+            }
+        }
+    }
+
+    if Options.resize == ResizeChoice.fit: HorizontalLayout {
+        spacing: Metrics.gap;
+        Field {
+            label: Strings.max-width;
+            horizontal-stretch: 1;
+            NumberField {
+                label: Strings.max-width;
+                unit: "px";
+                value: Options.max-width;
+                changed-value(value) => { Options.max-width = value; Options.changed(); }
+            }
+        }
+        Field {
+            label: Strings.max-height;
+            horizontal-stretch: 1;
+            NumberField {
+                label: Strings.max-height;
+                unit: "px";
+                value: Options.max-height;
+                changed-value(value) => { Options.max-height = value; Options.changed(); }
+            }
+        }
+    }
+
+    if Options.resize != ResizeChoice.original: VerticalLayout {
+        if Options.resize == ResizeChoice.dimensions: CheckBox {
+            text: Strings.lock-ratio;
+            checked: Options.lock-ratio;
+            toggled => { Options.lock-ratio = !Options.lock-ratio; Options.changed(); }
+        }
+        CheckBox {
+            text: Strings.allow-upscaling;
+            checked: Options.allow-upscaling;
+            toggled => {
+                Options.allow-upscaling = !Options.allow-upscaling;
+                if !Options.allow-upscaling { Options.percentage = min(Options.percentage, 100); }
+                Options.changed();
+            }
+        }
+    }
+}
+
+component OutputSection inherits Section {
+    title: Strings.output;
+
+    SegmentedControl {
+        label: Strings.output;
+        items: [Strings.beside-original, Strings.custom-folder];
+        current: Options.custom-folder ? 1 : 0;
+        selected(index) => {
+            if index == 1 && Options.folder == "" {
+                Options.choose-folder();
+            } else {
+                Options.custom-folder = index == 1;
+                Options.changed();
+            }
+        }
+    }
+
+    if Options.custom-folder: HorizontalLayout {
+        spacing: Metrics.gap-small;
+        Label {
+            text: Options.folder;
+            color: Theme.text-secondary;
+            horizontal-stretch: 1;
+            min-width: 60px;
+        }
+        Button {
+            text: Strings.choose-folder;
+            activated => { Options.choose-folder(); }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: Metrics.gap;
+        Field {
+            label: Strings.prefix;
+            horizontal-stretch: 1;
+            TextField {
+                label: Strings.prefix;
+                text <=> Options.prefix;
+                edited => { Options.changed(); }
+            }
+        }
+        Field {
+            label: Strings.suffix;
+            horizontal-stretch: 1;
+            TextField {
+                label: Strings.suffix;
+                text <=> Options.suffix;
+                edited => { Options.changed(); }
+            }
+        }
+    }
+
+    Label {
+        text: Options.name-preview;
+        color: Theme.text-secondary;
+        font-size: Typography.small;
+    }
+}
+
+export component OptionsPanel inherits Rectangle {
+    width: Metrics.panel-width;
+    background: Theme.surface;
+
+    VerticalLayout {
+        Rectangle {
+            vertical-stretch: 1;
+            clip: true;
+
+            scroller := Flickable {
+                mouse-drag-pan-enabled: false;
+                content-width: self.width;
+                content-height: max(self.height, sections.preferred-height);
+
+                sections := VerticalLayout {
+                    width: scroller.width;
+                    alignment: start;
+
+                    Section {
+                        title: Strings.format;
+                        SegmentedControl {
+                            label: Strings.format;
+                            items: ["PNG", "JPEG", "WebP", "BMP"];
+                            current: Options.format == FormatChoice.png ? 0
+                                : Options.format == FormatChoice.jpeg ? 1
+                                : Options.format == FormatChoice.webp ? 2 : 3;
+                            selected(index) => {
+                                Options.format = index == 0 ? FormatChoice.png
+                                    : index == 1 ? FormatChoice.jpeg
+                                    : index == 2 ? FormatChoice.webp : FormatChoice.bmp;
+                                Options.changed();
+                            }
+                        }
+                    }
+
+                    CompressionSection { }
+
+                    ResizeSection { }
+
+                    Section {
+                        title: Strings.metadata;
+                        VerticalLayout {
+                            spacing: 3px;
+                            CheckBox {
+                                text: Strings.strip-metadata;
+                                checked: Options.strip-metadata;
+                                toggled => { Options.strip-metadata = !Options.strip-metadata; Options.changed(); }
+                            }
+                            Hint { text: Strings.metadata-hint; }
+                        }
+                    }
+
+                    OutputSection { }
+                }
+            }
+
+            ScrollBar {
+                x: parent.width - self.width;
+                height: parent.height;
+                content-size: scroller.content-height;
+                page-size: scroller.height;
+                offset <=> scroller.content-y;
+            }
+        }
+
+        Rectangle {
+            VerticalLayout {
+                padding: Metrics.gap-large;
+                padding-top: 12px;
+                padding-bottom: 14px;
+                spacing: 8px;
+
+                Button {
+                    height: 36px;
+                    kind: ButtonKind.primary;
+                    text: QueueState.summary.remaining > 0 && QueueState.summary.remaining < QueueState.summary.total
+                        ? Strings.convert-remaining(QueueState.summary.remaining) : Strings.convert-all;
+                    enabled: QueueState.summary.total > 0 && !QueueState.processing && !QueueState.importing;
+                    activated => { QueueState.convert(false); }
+                }
+
+                if QueueState.summary.selected > 0: Button {
+                    text: Strings.convert-selected(QueueState.summary.selected);
+                    enabled: !QueueState.processing && !QueueState.importing;
+                    activated => { QueueState.convert(true); }
+                }
+            }
+
+            Divider { y: 0px; }
+        }
+    }
+
+    VerticalDivider { x: 0px; }
+}

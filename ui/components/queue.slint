@@ -1,0 +1,398 @@
+import { ListView } from "std-widgets.slint";
+import { Icons, Metrics, Motion, Theme, Typography } from "../theme.slint";
+import { ItemState, QueueRow } from "../types.slint";
+import { Strings } from "../i18n/strings.slint";
+import { Preview, QueueState } from "../state.slint";
+import { Divider, FocusRing, Icon, Label, ScrollBar } from "base.slint";
+import { Button, IconButton } from "button.slint";
+import { CheckBox, CheckMark } from "choice.slint";
+
+component HeaderLabel inherits Label {
+    color: Theme.text-secondary;
+    font-size: Typography.small;
+}
+
+component ColumnHeader inherits Rectangle {
+    height: 32px;
+
+    HorizontalLayout {
+        padding-right: 12px;
+
+        Rectangle {
+            width: Metrics.column-check;
+            CheckBox {
+                x: 14px;
+                width: 18px;
+                text: Strings.select-all;
+                show-text: false;
+                checked: QueueState.summary.selected == QueueState.summary.total;
+                partial: QueueState.summary.selected > 0 && QueueState.summary.selected < QueueState.summary.total;
+                toggled => { QueueState.toggle-all(); }
+            }
+        }
+
+        HeaderLabel {
+            text: Strings.column-name;
+            horizontal-stretch: 1;
+        }
+
+        HeaderLabel {
+            width: Metrics.column-dimensions;
+            text: Strings.column-dimensions;
+            horizontal-alignment: right;
+        }
+
+        HeaderLabel {
+            width: Metrics.column-size;
+            text: Strings.column-size;
+            horizontal-alignment: right;
+        }
+
+        HeaderLabel {
+            width: Metrics.column-result;
+            text: Strings.column-result;
+            horizontal-alignment: right;
+        }
+
+        Rectangle { width: 20px; }
+
+        HeaderLabel {
+            width: Metrics.column-status;
+            text: Strings.column-status;
+        }
+
+        Rectangle { width: Metrics.column-actions; }
+    }
+
+    Divider { y: parent.height - 1px; }
+}
+
+component QueueRowView inherits Rectangle {
+    in property <QueueRow> entry;
+    in property <int> index;
+    in property <bool> current;
+    property <bool> hovered: touch.has-hover || row-check.hovered || preview.hovered || remove.hovered || reveal.hovered;
+    property <color> state-color: root.entry.state == ItemState.failed ? Theme.danger
+        : root.entry.state == ItemState.converting ? Theme.text : Theme.text-secondary;
+
+    height: Metrics.row-height;
+    background: root.entry.selected ? Theme.row-selected : root.hovered ? Theme.row-hover : transparent;
+    accessible-role: list-item;
+    accessible-label: root.entry.name + ", " + Strings.state(root.entry.state);
+    accessible-description: root.entry.detail;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.entry.selected;
+    accessible-action-default => { QueueState.toggle(root.index); }
+
+    touch := TouchArea {
+        property <bool> extend;
+        property <bool> toggle;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down {
+                self.extend = event.modifiers.shift;
+                self.toggle = event.modifiers.control;
+            }
+        }
+        clicked => { QueueState.clicked(root.index, self.extend, self.toggle); }
+        double-clicked => {
+            if root.entry.state == ItemState.completed {
+                QueueState.reveal(root.index);
+            } else {
+                Preview.show(root.index);
+            }
+        }
+    }
+
+    HorizontalLayout {
+        padding-right: 12px;
+
+        Rectangle {
+            width: Metrics.column-check;
+            row-check := CheckBox {
+                x: 14px;
+                width: 18px;
+                focusable: false;
+                show-text: false;
+                text: Strings.select-item;
+                checked: root.entry.selected;
+                toggled => { QueueState.toggle(root.index); }
+            }
+        }
+
+        VerticalLayout {
+            width: Metrics.column-thumbnail;
+            alignment: center;
+            HorizontalLayout {
+                alignment: start;
+                Rectangle {
+                    width: Metrics.thumbnail-size;
+                    height: Metrics.thumbnail-size;
+                    border-radius: 3px;
+                    background: Theme.thumbnail;
+                    if root.entry.thumbnail.width > 0: Image {
+                        width: parent.width;
+                        height: parent.height;
+                        source: root.entry.thumbnail;
+                        image-fit: contain;
+                        accessible-role: none;
+                    }
+                }
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 100px;
+            alignment: center;
+            spacing: 2px;
+            Label { text: root.entry.name; }
+            Label {
+                text: root.entry.detail;
+                font-size: Typography.small;
+                color: root.entry.state == ItemState.failed ? Theme.danger : Theme.text-secondary;
+            }
+        }
+
+        Label {
+            width: Metrics.column-dimensions;
+            text: root.entry.dimensions;
+            horizontal-alignment: right;
+            color: Theme.text-secondary;
+        }
+
+        Label {
+            width: Metrics.column-size;
+            text: root.entry.size;
+            horizontal-alignment: right;
+        }
+
+        VerticalLayout {
+            width: Metrics.column-result;
+            alignment: center;
+            spacing: 2px;
+            if root.entry.state == ItemState.completed: Label {
+                text: root.entry.result-size;
+                horizontal-alignment: right;
+            }
+            if root.entry.state == ItemState.completed: Label {
+                text: root.entry.change;
+                horizontal-alignment: right;
+                font-size: Typography.small;
+                color: root.entry.smaller ? Theme.accent-text : Theme.warning;
+            }
+        }
+
+        Rectangle { width: 20px; }
+
+        Label {
+            width: Metrics.column-status;
+            text: Strings.state(root.entry.state);
+            color: root.state-color;
+        }
+
+        HorizontalLayout {
+            width: Metrics.column-actions;
+            alignment: end;
+            spacing: 2px;
+            VerticalLayout {
+                alignment: center;
+                reveal := IconButton {
+                    size: 28px;
+                    focusable: false;
+                    visible: root.entry.state == ItemState.completed;
+                    label: Strings.show-in-folder;
+                    icon: Icons.open-folder;
+                    activated => { QueueState.reveal(root.index); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                preview := IconButton {
+                    size: 28px;
+                    focusable: false;
+                    enabled: !QueueState.processing;
+                    label: Strings.preview;
+                    icon: Icons.preview;
+                    activated => { Preview.show(root.index); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                remove := IconButton {
+                    size: 28px;
+                    focusable: false;
+                    enabled: root.entry.state != ItemState.waiting && root.entry.state != ItemState.converting;
+                    label: Strings.remove-item;
+                    icon: Icons.close;
+                    activated => { QueueState.remove(root.index); }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        visible: root.current;
+        x: 2px;
+        y: 2px;
+        width: parent.width - 4px;
+        height: parent.height - 4px;
+        border-radius: Metrics.radius;
+        border-width: 2px;
+        border-color: Theme.focus;
+    }
+
+    Divider {
+        y: parent.height - 1px;
+        opacity: 0.6;
+    }
+}
+
+component EmptyState {
+    VerticalLayout {
+        alignment: center;
+        spacing: 6px;
+
+        HorizontalLayout {
+            alignment: center;
+            Icon {
+                source: Icons.images;
+                width: 32px;
+                height: 32px;
+                tint: Theme.border-strong;
+            }
+        }
+
+        Rectangle { height: 6px; }
+
+        Text {
+            text: Strings.empty-title;
+            color: Theme.text;
+            font-size: Typography.title;
+            font-weight: Typography.strong;
+            horizontal-alignment: center;
+        }
+
+        Text {
+            text: Strings.empty-hint;
+            color: Theme.text-secondary;
+            font-size: Typography.body;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+export component QueueView inherits Rectangle {
+    property <int> focused-row: 0;
+    property <bool> keyboard-focus;
+    property <int> row-count: QueueState.rows.length;
+    property <int> first-visible: max(0, floor(-list.content-y / Metrics.row-height));
+    property <int> visible-count: ceil(list.height / Metrics.row-height) + 1;
+
+    background: Theme.background;
+    clip: true;
+    forward-focus: scope;
+
+    public function take-focus() {
+        scope.focus();
+    }
+
+    function publish-range() {
+        QueueState.visible-range-changed(root.first-visible, root.visible-count);
+    }
+
+    function move-focus(target: int, extend: bool) {
+        root.focused-row = clamp(target, 0, root.row-count - 1);
+        list.ensure-row-visible(root.focused-row, ScrollBehavior.instant);
+        if extend { QueueState.clicked(root.focused-row, true, false); }
+    }
+
+    changed first-visible => { root.publish-range(); }
+    changed visible-count => { root.publish-range(); }
+    changed row-count => {
+        root.focused-row = clamp(root.focused-row, 0, max(0, root.row-count - 1));
+        root.publish-range();
+    }
+
+    if root.row-count == 0: EmptyState { }
+
+    scope := FocusScope {
+        enabled: root.row-count > 0;
+        visible: root.row-count > 0;
+        focus-gained(reason) => {
+            if reason != FocusReason.window-activation {
+                root.keyboard-focus = reason != FocusReason.pointer-click;
+            }
+        }
+        key-pressed(event) => {
+            root.keyboard-focus = true;
+            if event.text == Key.UpArrow { root.move-focus(root.focused-row - 1, event.modifiers.shift); return accept; }
+            if event.text == Key.DownArrow { root.move-focus(root.focused-row + 1, event.modifiers.shift); return accept; }
+            if event.text == Key.PageUp { root.move-focus(root.focused-row - root.visible-count + 2, event.modifiers.shift); return accept; }
+            if event.text == Key.PageDown { root.move-focus(root.focused-row + root.visible-count - 2, event.modifiers.shift); return accept; }
+            if event.text == Key.Home { root.move-focus(0, event.modifiers.shift); return accept; }
+            if event.text == Key.End { root.move-focus(root.row-count - 1, event.modifiers.shift); return accept; }
+            if event.text == " " { QueueState.toggle(root.focused-row); return accept; }
+            if event.text == Key.Return { QueueState.reveal(root.focused-row); return accept; }
+            if event.text == Key.F3 { Preview.show(root.focused-row); return accept; }
+            if event.text == Key.Delete && !QueueState.processing {
+                if QueueState.summary.selected > 0 {
+                    QueueState.remove-selected();
+                } else {
+                    QueueState.remove(root.focused-row);
+                }
+                return accept;
+            }
+            if event.modifiers.control && event.text == "a" { QueueState.toggle-all(); return accept; }
+            reject
+        }
+
+        VerticalLayout {
+            ColumnHeader { }
+
+            Rectangle {
+                vertical-stretch: 1;
+
+                list := ListView {
+                    accessible-label: Strings.queue;
+                    vertical-scrollbar-policy: always-off;
+                    horizontal-scrollbar-policy: always-off;
+                    for row[index] in QueueState.rows: QueueRowView {
+                        width: list.visible-width;
+                        entry: row;
+                        index: index;
+                        current: scope.has-focus && root.keyboard-focus && index == root.focused-row;
+                    }
+                }
+
+                ScrollBar {
+                    x: parent.width - self.width;
+                    height: parent.height;
+                    content-size: list.content-height;
+                    page-size: list.height;
+                    offset <=> list.content-y;
+                }
+            }
+        }
+    }
+
+    if QueueState.dragging: Rectangle {
+        background: Theme.background.with-alpha(0.92);
+
+        Rectangle {
+            x: 12px;
+            y: 12px;
+            width: parent.width - 24px;
+            height: parent.height - 24px;
+            border-width: 2px;
+            border-color: Theme.accent;
+            border-radius: Metrics.radius-large;
+
+            Text {
+                text: Strings.drop-hint;
+                color: Theme.text;
+                font-size: Typography.title;
+                font-weight: Typography.strong;
+            }
+        }
+    }
+}

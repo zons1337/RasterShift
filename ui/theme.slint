@@ -1,0 +1,91 @@
+import { Palette } from "std-widgets.slint";
+import { ThemeMode } from "types.slint";
+
+export global Theme {
+    in-out property <ThemeMode> mode: ThemeMode.system;
+    out property <bool> dark: mode == ThemeMode.dark || (mode == ThemeMode.system && Palette.color-scheme == ColorScheme.dark);
+
+    out property <color> background: dark ? #121212 : #f5f5f5;
+    out property <color> surface: dark ? #1c1c1e : #ffffff;
+    out property <color> accent: dark ? #34d399 : #059669;
+
+    out property <color> control: dark ? #2a2a2d : #ffffff;
+    out property <color> control-hover: dark ? #343438 : #f3f3f4;
+    out property <color> control-pressed: dark ? #242427 : #e9e9eb;
+    out property <color> track: dark ? #3a3a3f : #dcdce0;
+    out property <color> row-hover: dark ? #19191a : #eeeeef;
+    out property <color> row-selected: dark ? #16241e : #e3f1eb;
+    out property <color> thumbnail: dark ? #1f1f21 : #e9e9eb;
+
+    out property <color> border: dark ? #2c2c30 : #e2e2e5;
+    out property <color> border-strong: dark ? #46464c : #c6c6cb;
+    out property <color> focus: dark ? #a7f3d0 : #065f46;
+
+    out property <color> text: dark ? #ededef : #1a1a1c;
+    out property <color> text-secondary: dark ? #a5a5ab : #5c5c63;
+    out property <color> text-disabled: dark ? #66666c : #a0a0a6;
+    out property <color> accent-text: dark ? #34d399 : #047857;
+    out property <color> accent-fill: dark ? #34d399 : #047857;
+    out property <color> accent-fill-hover: dark ? #4ade9f : #065f46;
+    out property <color> accent-fill-pressed: dark ? #2bb583 : #064e3b;
+    out property <color> on-accent: dark ? #06281c : #ffffff;
+    out property <color> danger: dark ? #f87171 : #b91c1c;
+    out property <color> warning: dark ? #fbbf24 : #92400e;
+    out property <color> scrim: dark ? #000000a0 : #1a1a1c66;
+    out property <color> shadow: dark ? #00000080 : #00000030;
+}
+
+export global Metrics {
+    out property <length> radius: 5px;
+    out property <length> radius-large: 8px;
+    out property <length> control-height: 30px;
+    out property <length> icon: 16px;
+    out property <length> gap-small: 6px;
+    out property <length> gap: 10px;
+    out property <length> gap-large: 16px;
+    out property <length> toolbar-height: 48px;
+    out property <length> status-height: 38px;
+    out property <length> panel-width: 304px;
+    out property <length> row-height: 54px;
+    out property <length> thumbnail-size: 40px;
+
+    out property <length> column-check: 40px;
+    out property <length> column-thumbnail: 52px;
+    out property <length> column-dimensions: 104px;
+    out property <length> column-size: 76px;
+    out property <length> column-result: 84px;
+    out property <length> column-status: 116px;
+    out property <length> column-actions: 94px;
+}
+
+export global Typography {
+    out property <length> body: 13px;
+    out property <length> small: 12px;
+    out property <length> title: 15px;
+    out property <int> regular: 400;
+    out property <int> strong: 600;
+}
+
+export global Motion {
+    out property <duration> quick: 90ms;
+    out property <duration> settle: 160ms;
+}
+
+export global Icons {
+    out property <image> add-files: @image-url("../assets/icons/image-plus.svg");
+    out property <image> add-folder: @image-url("../assets/icons/folder-plus.svg");
+    out property <image> open-folder: @image-url("../assets/icons/folder-open.svg");
+    out property <image> sun: @image-url("../assets/icons/sun.svg");
+    out property <image> moon: @image-url("../assets/icons/moon.svg");
+    out property <image> monitor: @image-url("../assets/icons/monitor.svg");
+    out property <image> settings: @image-url("../assets/icons/settings.svg");
+    out property <image> close: @image-url("../assets/icons/x.svg");
+    out property <image> check: @image-url("../assets/icons/check.svg");
+    out property <image> partial: @image-url("../assets/icons/minus.svg");
+    out property <image> expand: @image-url("../assets/icons/chevron-down.svg");
+    out property <image> retry: @image-url("../assets/icons/rotate-ccw.svg");
+    out property <image> trash: @image-url("../assets/icons/trash-2.svg");
+    out property <image> preview: @image-url("../assets/icons/eye.svg");
+    out property <image> compare: @image-url("../assets/icons/chevrons-left-right.svg");
+    out property <image> images: @image-url("../assets/icons/images.svg");
+}

@@ -1,0 +1,68 @@
+export enum ThemeMode { system, light, dark }
+export enum LanguageMode { system, english, turkish }
+export enum PerformanceChoice { balanced, low-resource }
+
+export enum FormatChoice { png, jpeg, webp, bmp }
+export enum EffortChoice { fast, balanced, smallest }
+export enum ResizeChoice { original, percentage, dimensions, fit }
+
+export enum ItemState { ready, waiting, converting, completed, failed, cancelled }
+
+export enum FailureKind {
+    source-missing,
+    source-unreadable,
+    unsupported-format,
+    corrupted,
+    file-too-large,
+    image-too-large,
+    dimensions-unsupported,
+    preview-too-large,
+    output-unavailable,
+    output-denied,
+    disk-full,
+    encoding,
+    internal,
+}
+
+export enum NoteKind {
+    animation-flattened,
+    transparency-flattened,
+    colors-converted,
+    profile-dropped,
+    metadata-not-preserved,
+    bit-depth-reduced,
+    upscaling-prevented,
+    size-limit-not-reached,
+}
+
+export enum NoticeKind {
+    none,
+    files-skipped,
+    settings-not-saved,
+    folder-not-opened,
+    batch-not-started,
+}
+
+export struct QueueRow {
+    name: string,
+    detail: string,
+    dimensions: string,
+    size: string,
+    result-size: string,
+    change: string,
+    smaller: bool,
+    state: ItemState,
+    thumbnail: image,
+    selected: bool,
+}
+
+export struct QueueSummary {
+    total: int,
+    selected: int,
+    remaining: int,
+    completed: int,
+    failed: int,
+    saved-size: string,
+    saved-ratio: string,
+    smaller: bool,
+}

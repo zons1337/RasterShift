@@ -1,0 +1,14 @@
+/target/
+/dist/
+/website/
+.env
+.env.*
+*.log
+__pycache__/
+*.pdb
+*.tmp
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

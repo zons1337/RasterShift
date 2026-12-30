@@ -1,0 +1,212 @@
+import { FailureKind, ItemState, NoteKind, NoticeKind } from "../types.slint";
+
+export global Strings {
+    out property <string> add-files: @tr("Add files");
+    out property <string> add-folder: @tr("Add folder");
+    out property <string> clear-list: @tr("Clear list");
+    out property <string> remove-selected: @tr("Remove selected");
+    out property <string> theme: @tr("Theme");
+    out property <string> theme-system: @tr("Use system theme");
+    out property <string> theme-light: @tr("Light");
+    out property <string> theme-dark: @tr("Dark");
+    out property <string> settings: @tr("Settings");
+
+    out property <string> column-name: @tr("Name");
+    out property <string> column-dimensions: @tr("Dimensions");
+    out property <string> column-size: @tr("Size");
+    out property <string> column-result: @tr("Result");
+    out property <string> column-status: @tr("Status");
+    out property <string> select-all: @tr("Select all");
+    out property <string> select-item: @tr("Select");
+    out property <string> remove-item: @tr("Remove from list");
+    out property <string> preview: @tr("Preview");
+    out property <string> show-in-folder: @tr("Show in folder");
+    out property <string> queue: @tr("Files to convert");
+
+    out property <string> empty-title: @tr("Drop images or folders here");
+    out property <string> empty-hint: @tr("PNG, JPEG, WebP and BMP files are supported.");
+    out property <string> drop-hint: @tr("Drop to add");
+
+    out property <string> format: @tr("Output format");
+    out property <string> compression: @tr("Compression");
+    out property <string> quality: @tr("Quality");
+    out property <string> size-limit: @tr("Limit file size");
+    out property <string> progressive: @tr("Progressive loading");
+    out property <string> full-chroma: @tr("Full color detail (4:4:4)");
+    out property <string> lossy: @tr("Lossy");
+    out property <string> lossless: @tr("Lossless");
+    out property <string> effort: @tr("Compression effort");
+    out property <string> effort-fast: @tr("Fast");
+    out property <string> effort-balanced: @tr("Balanced");
+    out property <string> effort-smallest: @tr("Smallest");
+    out property <string> lossless-hint: @tr("Pixels stay identical. More effort takes longer and makes smaller files.");
+    out property <string> bmp-hint: @tr("BMP is uncompressed, so files are usually larger.");
+    out property <string> keep-transparency: @tr("Keep transparency");
+    out property <string> background: @tr("Color for transparent areas");
+    out property <string> background-white: @tr("White");
+    out property <string> background-black: @tr("Black");
+    out property <string> background-gray: @tr("Gray");
+    out property <string> background-custom: @tr("Color code");
+
+    out property <string> resize: @tr("Resize");
+    out property <string> resize-original: @tr("Original size");
+    out property <string> resize-percentage: @tr("By percentage");
+    out property <string> resize-dimensions: @tr("Exact dimensions");
+    out property <string> resize-fit: @tr("Fit within limits");
+    out property <string> percentage: @tr("Scale");
+    out property <string> width: @tr("Width");
+    out property <string> height: @tr("Height");
+    out property <string> max-width: @tr("Max. width");
+    out property <string> max-height: @tr("Max. height");
+    out property <string> automatic: @tr("Auto");
+    out property <string> lock-ratio: @tr("Keep aspect ratio");
+    out property <string> allow-upscaling: @tr("Allow enlarging");
+
+    out property <string> metadata: @tr("Metadata");
+    out property <string> strip-metadata: @tr("Remove EXIF, GPS and XMP");
+    out property <string> metadata-hint: @tr("Orientation and colors stay correct either way.");
+
+    out property <string> output: @tr("Output folder");
+    out property <string> beside-original: @tr("Next to originals");
+    out property <string> custom-folder: @tr("Custom");
+    out property <string> choose-folder: @tr("Choose folder");
+    out property <string> file-name: @tr("File name");
+    out property <string> prefix: @tr("Prefix");
+    out property <string> suffix: @tr("Suffix");
+    out property <string> example-stem: @tr("photo");
+
+    out property <string> convert-all: @tr("Convert all");
+    out property <string> cancel: @tr("Cancel");
+    out property <string> cancelling: @tr("Cancelling…");
+    out property <string> retry-failed: @tr("Retry failed");
+    out property <string> open-output: @tr("Open output folder");
+    out property <string> adding-files: @tr("Adding files…");
+    out property <string> progress: @tr("Conversion progress");
+    out property <string> no-files: @tr("No files");
+
+    out property <string> language: @tr("Language");
+    out property <string> language-system: @tr("System default");
+    out property <string> performance: @tr("Performance");
+    out property <string> performance-balanced: @tr("Balanced");
+    out property <string> performance-low: @tr("Low resource");
+    out property <string> performance-balanced-hint: @tr("Converts several images at once and leaves room for other apps.");
+    out property <string> performance-low-hint: @tr("Converts one image at a time with background priority.");
+    out property <string> folders: @tr("Folders");
+    out property <string> include-subfolders: @tr("Include subfolders when adding a folder");
+    out property <string> about: @tr("About");
+    out property <string> license: @tr("Free software under the GPL-3.0 license");
+    out property <string> website: @tr("Website");
+    out property <string> close: @tr("Close");
+
+    out property <string> animated-title: @tr("Animated images become static");
+    out property <string> animated-convert: @tr("Convert first frame");
+    out property <string> animated-skip: @tr("Skip animated");
+
+    out property <string> before: @tr("Before");
+    out property <string> after: @tr("After");
+    out property <string> divider: @tr("Divider between before and after");
+    out property <string> view: @tr("View");
+    out property <string> view-fit: @tr("Fit");
+    out property <string> view-actual: @tr("Actual size");
+    out property <string> rendering-preview: @tr("Preparing preview…");
+
+    out property <string> image-files: @tr("Images");
+
+    public pure function convert-remaining(count: int) -> string {
+        @tr("Convert remaining ({})", count)
+    }
+
+    public pure function convert-selected(count: int) -> string {
+        @tr("Convert selected ({})", count)
+    }
+
+    public pure function animated-message(count: int) -> string {
+        @tr("{n} file is animated. Only its first frame can be saved." | "{n} files are animated. Only their first frames can be saved." % count)
+    }
+
+    public pure function files(count: int) -> string {
+        @tr("{n} file" | "{n} files" % count)
+    }
+
+    public pure function selected(count: int) -> string {
+        @tr("{} selected", count)
+    }
+
+    public pure function converted(count: int) -> string {
+        @tr("{} converted", count)
+    }
+
+    public pure function failed(count: int) -> string {
+        @tr("{} failed", count)
+    }
+
+    public pure function converting(done: int, total: int) -> string {
+        @tr("Converting {} of {}", done, total)
+    }
+
+    public pure function saved(size: string, ratio: string) -> string {
+        @tr("Saved {} ({})", size, ratio)
+    }
+
+    public pure function grown(size: string, ratio: string) -> string {
+        @tr("Grew by {} ({})", size, ratio)
+    }
+
+    public pure function version(number: string) -> string {
+        @tr("Version {}", number)
+    }
+
+    public pure function state(state: ItemState) -> string {
+        if state == ItemState.waiting { return @tr("Waiting"); }
+        if state == ItemState.converting { return @tr("Converting"); }
+        if state == ItemState.completed { return @tr("Converted"); }
+        if state == ItemState.failed { return @tr("Failed"); }
+        if state == ItemState.cancelled { return @tr("Cancelled"); }
+        @tr("Ready")
+    }
+
+    public pure function failure(kind: FailureKind, value: string) -> string {
+        if kind == FailureKind.source-missing { return @tr("The file was moved or deleted."); }
+        if kind == FailureKind.source-unreadable { return @tr("The file is in use or cannot be read."); }
+        if kind == FailureKind.unsupported-format { return @tr("This is not a supported image."); }
+        if kind == FailureKind.corrupted { return @tr("The image is damaged or incomplete."); }
+        if kind == FailureKind.file-too-large { return @tr("The file is too large to open safely."); }
+        if kind == FailureKind.image-too-large { return @tr("The image is too large to process safely ({}).", value); }
+        if kind == FailureKind.dimensions-unsupported { return @tr("This format allows at most {} px per side.", value); }
+        if kind == FailureKind.preview-too-large { return @tr("This image is too large to preview. It can still be converted."); }
+        if kind == FailureKind.output-unavailable { return @tr("The output folder is not available."); }
+        if kind == FailureKind.output-denied { return @tr("You cannot write to the output folder."); }
+        if kind == FailureKind.disk-full { return @tr("There is not enough free disk space."); }
+        if kind == FailureKind.encoding { return @tr("The image could not be saved in this format."); }
+        @tr("The conversion stopped unexpectedly.")
+    }
+
+    public pure function note(kind: NoteKind) -> string {
+        if kind == NoteKind.animation-flattened { return @tr("first frame only"); }
+        if kind == NoteKind.transparency-flattened { return @tr("transparency filled"); }
+        if kind == NoteKind.colors-converted { return @tr("colors converted to sRGB"); }
+        if kind == NoteKind.profile-dropped { return @tr("color profile not kept"); }
+        if kind == NoteKind.metadata-not-preserved { return @tr("metadata not fully kept"); }
+        if kind == NoteKind.bit-depth-reduced { return @tr("reduced to 8-bit color"); }
+        if kind == NoteKind.size-limit-not-reached { return @tr("could not reach the size limit"); }
+        @tr("not enlarged")
+    }
+
+    public pure function quality-used(quality: int) -> string {
+        @tr("quality {}", quality)
+    }
+
+    public pure function animated-source() -> string {
+        @tr("animated")
+    }
+
+    public pure function notice(kind: NoticeKind, count: int) -> string {
+        if kind == NoticeKind.files-skipped {
+            return @tr("{n} unsupported file was skipped" | "{n} unsupported files were skipped" % count);
+        }
+        if kind == NoticeKind.settings-not-saved { return @tr("Settings could not be saved"); }
+        if kind == NoticeKind.folder-not-opened { return @tr("The folder could not be opened"); }
+        if kind == NoticeKind.batch-not-started { return @tr("The conversion could not be started"); }
+        ""
+    }
+}

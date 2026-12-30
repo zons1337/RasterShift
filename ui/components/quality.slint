@@ -1,0 +1,71 @@
+import { Metrics, Theme, Typography } from "../theme.slint";
+import { FormatChoice } from "../types.slint";
+import { Strings } from "../i18n/strings.slint";
+import { Options } from "../state.slint";
+import { Label } from "base.slint";
+import { CheckBox } from "choice.slint";
+import { NumberField, Slider } from "field.slint";
+
+export component QualityControl {
+    property <int> value: Options.format == FormatChoice.jpeg ? Options.jpeg-quality : Options.webp-quality;
+
+    function change(value: int) {
+        if Options.format == FormatChoice.jpeg {
+            Options.jpeg-quality = value;
+        } else {
+            Options.webp-quality = value;
+        }
+        Options.changed();
+    }
+
+    HorizontalLayout {
+        spacing: 12px;
+
+        Label {
+            text: Strings.quality;
+            color: Theme.text-secondary;
+            font-size: Typography.small;
+            accessible-role: none;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Slider {
+                label: Strings.quality;
+                value: root.value;
+                changed-value(value) => { root.change(value); }
+            }
+        }
+
+        NumberField {
+            width: 60px;
+            label: Strings.quality;
+            maximum: 100;
+            value: root.value;
+            changed-value(value) => { root.change(value); }
+        }
+    }
+}
+
+export component SizeLimitControl {
+    height: Options.size-limited ? Metrics.control-height : 26px;
+    HorizontalLayout {
+        spacing: 12px;
+
+        CheckBox {
+            horizontal-stretch: 1;
+            text: Strings.size-limit;
+            checked: Options.size-limited;
+            toggled => { Options.size-limited = !Options.size-limited; Options.changed(); }
+        }
+
+        if Options.size-limited: NumberField {
+            width: 92px;
+            label: Strings.size-limit;
+            unit: "KB";
+            value: Options.size-limit;
+            changed-value(value) => { Options.size-limit = value; Options.changed(); }
+        }
+    }
+}

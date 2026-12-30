@@ -1,0 +1,93 @@
+import { Metrics, Theme, Typography } from "theme.slint";
+import { Strings } from "i18n/strings.slint";
+import { Options, Preferences, Preview, QueueState } from "state.slint";
+import { Toolbar } from "components/toolbar.slint";
+import { QueueView } from "components/queue.slint";
+import { OptionsPanel } from "components/options-panel.slint";
+import { StatusBar } from "components/status-bar.slint";
+import { AnimatedImagesDialog, PreferencesDialog } from "components/dialogs.slint";
+import { PreviewDialog } from "components/preview.slint";
+
+export {
+    EffortChoice, FailureKind, FormatChoice, ItemState, LanguageMode, NoteKind, NoticeKind, PerformanceChoice,
+    QueueRow, QueueSummary, ResizeChoice, ThemeMode,
+} from "types.slint";
+export { Metrics, Options, Preferences, Preview, QueueState, Strings, Theme }
+
+export component MainWindow inherits Window {
+    property <bool> settings-open;
+    property <bool> modal: root.settings-open || Preview.open || QueueState.animated-count > 0;
+
+    title: Preferences.app-name;
+    preferred-width: 1080px;
+    preferred-height: 680px;
+    min-width: 960px;
+    min-height: 560px;
+    background: Theme.background;
+    default-font-size: Typography.body;
+    default-font-family: "Segoe UI";
+
+    FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+
+        KeyBinding {
+            keys: @keys(Control + O);
+            enabled: !root.modal;
+            activated => { QueueState.add-files(); }
+        }
+
+        KeyBinding {
+            keys: @keys(Control + Shift + O);
+            enabled: !root.modal;
+            activated => { QueueState.add-folder(); }
+        }
+
+        KeyBinding {
+            keys: @keys(Control + Return);
+            enabled: !root.modal && !QueueState.processing && QueueState.summary.total > 0;
+            activated => { QueueState.convert(false); }
+        }
+
+        KeyBinding {
+            keys: @keys(Escape);
+            enabled: !root.modal && QueueState.processing;
+            activated => { QueueState.cancel(); }
+        }
+
+        VerticalLayout {
+            Toolbar {
+                settings-requested => { root.settings-open = true; }
+            }
+
+            HorizontalLayout {
+                vertical-stretch: 1;
+                queue := QueueView { horizontal-stretch: 1; }
+                OptionsPanel { }
+            }
+
+            StatusBar { }
+        }
+
+        if root.settings-open: PreferencesDialog {
+            dismissed => {
+                root.settings-open = false;
+                queue.take-focus();
+            }
+        }
+
+        if Preview.open: PreviewDialog {
+            dismissed => {
+                Preview.close();
+                queue.take-focus();
+            }
+        }
+
+        if QueueState.animated-count > 0: AnimatedImagesDialog {
+            dismissed => {
+                QueueState.animated-count = 0;
+                queue.take-focus();
+            }
+        }
+    }
+}

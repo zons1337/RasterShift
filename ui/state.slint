@@ -1,0 +1,109 @@
+import {
+    EffortChoice, FormatChoice, LanguageMode, NoticeKind, PerformanceChoice, QueueRow, QueueSummary, ResizeChoice,
+} from "types.slint";
+
+export global QueueState {
+    in property <[QueueRow]> rows;
+    in property <QueueSummary> summary;
+    in property <bool> processing;
+    in property <bool> cancelling;
+    in property <bool> importing;
+    in property <bool> dragging;
+    in property <float> progress;
+    in property <int> batch-done;
+    in property <int> batch-total;
+    in property <bool> can-open-output;
+    in property <NoticeKind> notice;
+    in property <int> notice-count;
+    in-out property <int> animated-count;
+
+    callback add-files();
+    callback add-folder();
+    callback clicked(index: int, extend: bool, toggle: bool);
+    callback toggle(index: int);
+    callback toggle-all();
+    callback remove(index: int);
+    callback remove-selected();
+    callback clear();
+    callback reveal(index: int);
+    callback visible-range-changed(first: int, count: int);
+    callback convert(selected-only: bool);
+    callback confirm-animated(skip: bool);
+    callback retry-failed();
+    callback cancel();
+    callback open-output();
+}
+
+export global Options {
+    in-out property <FormatChoice> format;
+    in-out property <int> jpeg-quality;
+    in-out property <bool> jpeg-progressive;
+    in-out property <bool> jpeg-full-chroma;
+    in-out property <bool> webp-lossless;
+    in-out property <int> webp-quality;
+    in-out property <EffortChoice> webp-effort;
+    in-out property <EffortChoice> png-effort;
+    in-out property <bool> bmp-transparency;
+    in-out property <bool> size-limited;
+    in-out property <int> size-limit;
+    out property <bool> lossy: format == FormatChoice.jpeg || (format == FormatChoice.webp && !webp-lossless);
+    in-out property <color> background;
+    in property <string> background-code;
+
+    in-out property <ResizeChoice> resize;
+    in-out property <int> percentage;
+    in-out property <int> width;
+    in-out property <int> height;
+    in-out property <bool> lock-ratio;
+    in-out property <bool> height-leads;
+    in-out property <int> max-width;
+    in-out property <int> max-height;
+    in-out property <bool> allow-upscaling;
+
+    in-out property <bool> strip-metadata;
+
+    in-out property <bool> custom-folder;
+    in property <string> folder;
+    in-out property <string> prefix;
+    in-out property <string> suffix;
+    in property <string> name-preview;
+
+    callback changed();
+    callback choose-folder();
+    callback set-background-code(code: string);
+}
+
+export global Preview {
+    in property <bool> open;
+    in property <bool> rendering;
+    in property <string> name;
+    in property <string> failure;
+    in property <image> before;
+    in property <image> after;
+    in property <string> original-size;
+    in property <string> result-size;
+    in property <string> change;
+    in property <bool> smaller;
+    in property <string> summary;
+    in property <string> dimensions;
+    in property <string> notes;
+    in property <bool> pannable;
+    in-out property <bool> actual-size;
+
+    callback show(index: int);
+    callback close();
+    callback viewport-changed(width: int, height: int);
+    callback scale-changed();
+    callback pan(x: int, y: int);
+}
+
+export global Preferences {
+    in-out property <LanguageMode> language;
+    in-out property <PerformanceChoice> performance;
+    in-out property <bool> include-subfolders;
+    in property <string> app-name;
+    in property <string> app-version;
+    in property <string> website;
+
+    callback changed();
+}

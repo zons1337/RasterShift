@@ -1,0 +1,300 @@
+import { Metrics, Motion, Theme, Typography } from "../theme.slint";
+import { Label } from "base.slint";
+
+component FieldFrame inherits Rectangle {
+    in property <bool> focused;
+    in property <bool> enabled: true;
+    border-radius: Metrics.radius;
+    border-width: root.focused ? 2px : 1px;
+    border-color: root.focused ? Theme.accent : root.enabled ? Theme.border-strong : Theme.border;
+    background: root.enabled ? Theme.control : transparent;
+    clip: true;
+}
+
+export component TextField {
+    in property <string> label;
+    in property <string> placeholder;
+    in property <bool> enabled: true;
+    in-out property <string> text;
+    callback edited(text: string);
+    callback committed(text: string);
+
+    height: Metrics.control-height;
+    min-width: 60px;
+    accessible-role: text-input;
+    accessible-label: root.label;
+    accessible-value <=> root.text;
+    accessible-placeholder-text: root.placeholder;
+    accessible-enabled: root.enabled;
+    accessible-action-set-value(value) => {
+        root.text = value;
+        root.edited(value);
+        root.committed(value);
+    }
+    forward-focus: input;
+
+    frame := FieldFrame {
+        focused: input.has-focus;
+        enabled: root.enabled;
+
+        if root.text == "" && input.preedit-text == "": Label {
+            x: 10px;
+            width: parent.width - 20px;
+            height: 100%;
+            text: root.placeholder;
+            color: Theme.text-disabled;
+            accessible-role: none;
+        }
+
+        clipper := Rectangle {
+            x: 10px;
+            width: parent.width - 20px;
+            clip: true;
+
+            input := TextInput {
+                x: 0px;
+                width: max(parent.width, self.preferred-width);
+                height: 100%;
+                enabled: root.enabled;
+                text <=> root.text;
+                color: root.enabled ? Theme.text : Theme.text-disabled;
+                font-size: Typography.body;
+                vertical-alignment: center;
+                single-line: true;
+                selection-background-color: Theme.accent-fill;
+                selection-foreground-color: Theme.on-accent;
+                accessible-role: none;
+                edited => { root.edited(self.text); }
+                accepted => { root.committed(self.text); }
+                changed has-focus => {
+                    if self.has-focus {
+                        self.select-all();
+                    } else {
+                        self.clear-selection();
+                        root.committed(self.text);
+                    }
+                }
+                cursor-position-changed(position) => {
+                    if position.x + self.x < 0px {
+                        self.x = -position.x;
+                    } else if position.x + self.x > parent.width - self.text-cursor-width {
+                        self.x = parent.width - position.x - self.text-cursor-width;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component NumberField {
+    in property <string> label;
+    in property <string> unit;
+    in property <string> automatic-text;
+    in property <bool> automatic;
+    in property <int> minimum: 1;
+    in property <int> maximum: 100000;
+    in property <int> value;
+    callback changed-value(value: int);
+
+    height: Metrics.control-height;
+    min-width: 60px;
+    accessible-role: spinbox;
+    accessible-label: root.label;
+    accessible-value: root.automatic ? root.automatic-text : root.value;
+    accessible-value-minimum: root.minimum;
+    accessible-value-maximum: root.maximum;
+    accessible-value-step: 1;
+    accessible-action-set-value(text) => { if text.is-float() { root.apply(text.to-float()); } }
+    accessible-action-increment => { root.apply(root.value + 1); }
+    accessible-action-decrement => { root.apply(root.value - 1); }
+    forward-focus: input;
+
+    function apply(number: int) {
+        root.changed-value(clamp(number, root.minimum, root.maximum));
+        root.refresh();
+    }
+
+    function refresh() {
+        input.text = root.automatic ? "" : root.value;
+    }
+
+    init => { root.refresh(); }
+    changed value => { if !input.has-focus || input.text != "" { root.sync-if-different(); } }
+    changed automatic => { if !input.has-focus { root.refresh(); } }
+
+    function sync-if-different() {
+        if !(input.text.is-float() && input.text.to-float() == root.value) && !root.automatic {
+            root.refresh();
+        }
+    }
+
+    FieldFrame {
+        focused: input.has-focus;
+
+        if root.automatic && input.text == "": Label {
+            x: 10px;
+            height: 100%;
+            text: root.automatic-text;
+            color: Theme.text-secondary;
+            accessible-role: none;
+        }
+
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            spacing: 4px;
+
+            input := TextInput {
+                horizontal-stretch: 1;
+                input-type: number;
+                color: Theme.text;
+                font-size: Typography.body;
+                vertical-alignment: center;
+                single-line: true;
+                selection-background-color: Theme.accent-fill;
+                selection-foreground-color: Theme.on-accent;
+                accessible-role: none;
+                edited => {
+                    if self.text.is-float() {
+                        root.changed-value(clamp(self.text.to-float(), root.minimum, root.maximum));
+                    }
+                }
+                accepted => { root.refresh(); }
+                key-pressed(event) => {
+                    if event.text == Key.UpArrow {
+                        root.apply(root.value + 1);
+                        return accept;
+                    }
+                    if event.text == Key.DownArrow {
+                        root.apply(root.value - 1);
+                        return accept;
+                    }
+                    reject
+                }
+                changed has-focus => {
+                    if self.has-focus {
+                        self.select-all();
+                    } else {
+                        root.refresh();
+                        self.clear-selection();
+                    }
+                }
+            }
+
+            Label {
+                text: root.unit;
+                color: Theme.text-secondary;
+                accessible-role: none;
+            }
+        }
+    }
+}
+
+export component Slider {
+    in property <string> label;
+    in property <int> minimum: 1;
+    in property <int> maximum: 100;
+    in property <int> value;
+    callback changed-value(value: int);
+    property <float> ratio: (root.value - root.minimum) / (root.maximum - root.minimum);
+    property <bool> keyboard-focus;
+
+    height: 24px;
+    min-width: 80px;
+    horizontal-stretch: 1;
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: root.value;
+    accessible-value-minimum: root.minimum;
+    accessible-value-maximum: root.maximum;
+    accessible-value-step: 1;
+    accessible-action-set-value(text) => { if text.is-float() { root.apply(text.to-float()); } }
+    accessible-action-increment => { root.apply(root.value + 1); }
+    accessible-action-decrement => { root.apply(root.value - 1); }
+    forward-focus: scope;
+
+    function apply(number: float) {
+        root.changed-value(clamp(round(number), root.minimum, root.maximum));
+    }
+
+    scope := FocusScope {
+        focus-on-click: false;
+        focus-gained(reason) => {
+            if reason != FocusReason.window-activation {
+                root.keyboard-focus = reason != FocusReason.pointer-click;
+            }
+        }
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow || event.text == Key.DownArrow { root.apply(root.value - 1); return accept; }
+            if event.text == Key.RightArrow || event.text == Key.UpArrow { root.apply(root.value + 1); return accept; }
+            if event.text == Key.PageDown { root.apply(root.value - 10); return accept; }
+            if event.text == Key.PageUp { root.apply(root.value + 10); return accept; }
+            if event.text == Key.Home { root.apply(root.minimum); return accept; }
+            if event.text == Key.End { root.apply(root.maximum); return accept; }
+            reject
+        }
+
+        touch := TouchArea {
+            function follow() {
+                root.apply(root.minimum + (self.mouse-x - handle.width / 2) / (root.width - handle.width) * (root.maximum - root.minimum));
+            }
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down && event.button == PointerEventButton.left { self.follow(); }
+            }
+            moved => { self.follow(); }
+        }
+    }
+
+    Rectangle {
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.track;
+
+        Rectangle {
+            x: 0px;
+            width: handle.x + handle.width / 2;
+            border-radius: 2px;
+            background: Theme.accent;
+        }
+    }
+
+    handle := Rectangle {
+        x: root.ratio * (root.width - self.width);
+        width: 14px;
+        height: 14px;
+        border-radius: 7px;
+        background: Theme.dark ? #f5f5f5 : #ffffff;
+        border-width: 2px;
+        border-color: scope.has-focus && root.keyboard-focus ? Theme.focus : Theme.accent;
+
+        Rectangle {
+            visible: scope.has-focus && root.keyboard-focus;
+            width: 22px;
+            height: 22px;
+            border-radius: 11px;
+            border-width: 2px;
+            border-color: Theme.focus;
+        }
+    }
+}
+
+export component ProgressBar inherits Rectangle {
+    in property <float> progress;
+    in property <string> label;
+    height: 4px;
+    border-radius: 2px;
+    background: Theme.track;
+    accessible-role: progress-indicator;
+    accessible-label: root.label;
+    accessible-value: root.progress;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 1;
+
+    Rectangle {
+        x: 0px;
+        width: parent.width * clamp(root.progress, 0, 1);
+        border-radius: 2px;
+        background: Theme.accent;
+        animate width { duration: Motion.settle; easing: ease-out; }
+    }
+}
